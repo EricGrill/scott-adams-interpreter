@@ -1,7 +1,5 @@
+import { Terminal } from '@/components/Terminal';
+
 export default function Home() {
-  return (
-    <main>
-      <h1>SAA VM</h1>
-    </main>
-  );
+  return <Terminal />;
 }
