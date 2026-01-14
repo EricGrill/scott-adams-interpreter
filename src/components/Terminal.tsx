@@ -5,6 +5,7 @@ import { ScottAdamsVM } from '@/engine/vm';
 import { parseGameFile } from '@/engine/parser';
 import { CommandInput } from './CommandInput';
 import { CRTEffect } from './CRTEffect';
+import { useSave } from '@/hooks/useSave';
 
 export function Terminal() {
   const [vm, setVM] = useState<ScottAdamsVM | null>(null);
@@ -20,6 +21,8 @@ export function Terminal() {
   const [history, setHistory] = useState<string[]>([]);
   const [gameName, setGameName] = useState<string>('');
   const outputRef = useRef<HTMLDivElement>(null);
+
+  const { save, load, listSaves } = useSave(gameName);
 
   // Auto-scroll to bottom when output changes
   useEffect(() => {
@@ -84,10 +87,68 @@ export function Terminal() {
         '  GET <item>      - Pick up item',
         '  DROP <item>     - Drop item',
         '  QUIT (Q)        - End game',
+        '  SAVE <name>     - Save game',
+        '  LOAD <name>     - Load saved game',
+        '  SAVES           - List saved games',
         '  CLEAR           - Clear screen',
         '  HELP            - Show this help',
         '',
       ]);
+      return;
+    }
+
+    if (upperInput.startsWith('SAVE ')) {
+      const saveName = input.slice(5).trim();
+      if (!saveName) {
+        addLines([`> ${input}`, '', 'Usage: SAVE <name>', '']);
+        return;
+      }
+      const success = save(saveName, vm.getState());
+      addLines([
+        `> ${input}`,
+        '',
+        success ? `Game saved as "${saveName}"` : 'Failed to save game',
+        '',
+      ]);
+      return;
+    }
+
+    if (upperInput.startsWith('LOAD ')) {
+      const saveName = input.slice(5).trim();
+      if (!saveName) {
+        addLines([`> ${input}`, '', 'Usage: LOAD <name>', '']);
+        return;
+      }
+      const state = load(saveName);
+      if (state) {
+        vm.setState(state);
+        addLines([
+          `> ${input}`,
+          '',
+          `Game "${saveName}" loaded.`,
+          '',
+          ...vm.look(),
+          '',
+        ]);
+      } else {
+        addLines([`> ${input}`, '', `No save found with name "${saveName}"`, '']);
+      }
+      return;
+    }
+
+    if (upperInput === 'SAVES') {
+      const saves = listSaves();
+      if (saves.length === 0) {
+        addLines([`> ${input}`, '', 'No saved games found.', '']);
+      } else {
+        addLines([
+          `> ${input}`,
+          '',
+          'Saved games:',
+          ...saves.map(s => `  ${s.name} - ${new Date(s.timestamp).toLocaleString()}`),
+          '',
+        ]);
+      }
       return;
     }
 
