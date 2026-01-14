@@ -108,3 +108,53 @@ html, body {
   color: #0a0a0a;
   text-shadow: none;
 }
+
+/* Terminal Styles */
+.terminal {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: 20px;
+  font-family: 'IBM Plex Mono', 'Courier New', Consolas, monospace;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.terminal-header {
+  padding-bottom: 8px;
+  border-bottom: 1px solid #1a8c1a;
+  margin-bottom: 8px;
+  min-height: 24px;
+}
+
+.game-name {
+  color: #1a8c1a;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.terminal-output {
+  flex: 1;
+  overflow-y: auto;
+  padding-right: 8px;
+}
+
+.terminal-output::-webkit-scrollbar {
+  width: 8px;
+}
+
+.terminal-output::-webkit-scrollbar-track {
+  background: #0a0a0a;
+}
+
+.terminal-output::-webkit-scrollbar-thumb {
+  background: #1a8c1a;
+  border-radius: 4px;
+}
+
+.terminal-line {
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  text-shadow: 0 0 10px #1a8c1a;
+}
