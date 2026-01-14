@@ -56,3 +56,55 @@ html, body {
 .crt-screen {
   animation: flicker 0.1s infinite;
 }
+
+/* Command Input Styles */
+.command-input-container {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid #1a8c1a;
+}
+
+.prompt {
+  color: #33ff33;
+  font-weight: bold;
+  text-shadow: 0 0 10px #1a8c1a;
+}
+
+.command-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: #33ff33;
+  font-family: inherit;
+  font-size: inherit;
+  outline: none;
+  caret-color: #33ff33;
+}
+
+.command-input::placeholder {
+  color: #1a8c1a;
+}
+
+.command-input:disabled {
+  opacity: 0.5;
+}
+
+.load-button {
+  background: transparent;
+  border: 1px solid #33ff33;
+  color: #33ff33;
+  padding: 4px 12px;
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  text-shadow: 0 0 10px #1a8c1a;
+  transition: all 0.2s;
+}
+
+.load-button:hover {
+  background: #33ff33;
+  color: #0a0a0a;
+  text-shadow: none;
+}
