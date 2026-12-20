@@ -1,0 +1,68 @@
+workflow:
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+
+# Every branch: lint and a production build. A push to protected `master` is a
+# release (since 2026-12-20; was Vercel): build the image and ship it to Coolify
+# on lando via kamino's coolify-release (deploy/coolify/).
+stages:
+  - test
+  - deploy
+
+test:
+  stage: test
+  image: node:24-bookworm-slim
+  cache:
+    key:
+      files:
+        - package-lock.json
+    paths:
+      - .npm/
+  script:
+    - npm ci --cache .npm --prefer-offline
+    - npm run lint
+    - npm run build
+
+.release:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true" && ($CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "web")'
+  interruptible: false
+
+build-image:
+  extends: .release
+  stage: deploy
+  image: docker:27-cli
+  # poe's instance runner (chewie-shared) mounts the host docker socket.
+  tags: [shared, docker]
+  variables:
+    IMAGE: $CI_REGISTRY_IMAGE/site
+  script:
+    - apk add --no-cache git >/dev/null
+    # Only release the commit that is still the head of the default branch.
+    - git fetch --quiet origin "$CI_DEFAULT_BRANCH"
+    - test "$(git rev-parse FETCH_HEAD)" = "$CI_COMMIT_SHA" || { echo "$CI_DEFAULT_BRANCH moved past $CI_COMMIT_SHA; not deploying" >&2; exit 1; }
+    - printf '{"commit":"%s","pipeline":"%s"}\n' "$CI_COMMIT_SHA" "$CI_PIPELINE_ID" > public/version.json
+    - echo "$CI_JOB_TOKEN" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
+    # No attestations: GitLab's registry rejects the OCI index buildx makes with them.
+    - docker build --platform linux/amd64 --pull --provenance=false --sbom=false -f deploy/Dockerfile -t "$IMAGE:$CI_COMMIT_SHA" .
+    - docker push "$IMAGE:$CI_COMMIT_SHA" || { sleep 5; docker push "$IMAGE:$CI_COMMIT_SHA"; }
+
+production:
+  extends: .release
+  stage: deploy
+  needs: [build-image]
+  image: alpine:3.21
+  tags: [shared, docker]
+  resource_group: scottadams-production
+  environment:
+    name: production
+    url: https://scottadams.ericgrill.com
+  variables:
+    KAMINO_HOST_KEY: "192.168.50.50 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFgsvbfTE9TSOKA+k+oBR4PcBFKVZTeI1BIGIqdX7KJB"
+  script:
+    - if [ -z "${KAMINO_DEPLOY_KEY:-}" ]; then echo "Missing protected KAMINO_DEPLOY_KEY file variable" >&2; exit 1; fi
+    - apk add --no-cache openssh-client >/dev/null
+    - mkdir -p ~/.ssh && printf '%s\n' "$KAMINO_HOST_KEY" > ~/.ssh/known_hosts && chmod 600 "$KAMINO_DEPLOY_KEY"
+    # kamino's key only runs `coolify-release`: relay the image to lando, set
+    # IMAGE_TAG on the Coolify service, redeploy, smoke-test, roll back on failure.
+    - ssh -i "$KAMINO_DEPLOY_KEY" -o BatchMode=yes root@192.168.50.50 "scottadams $CI_COMMIT_SHA"

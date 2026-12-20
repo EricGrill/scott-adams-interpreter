@@ -1,0 +1,35 @@
+# scottadams.ericgrill.com on Coolify (kamino) -> lando, since 2026-12-20 (was Vercel).
+# DNS: Cloudflare ericgrill.com, proxied (SSL mode Full). Traefik gets the
+# Let's Encrypt cert over HTTP-01 through the proxy.
+# Image: 127.0.0.1:5005 is lando's local registry; kamino's coolify-release
+# relays images into it. IMAGE_TAG = full commit sha (the only Coolify env var).
+# Coolify escapes "$" in labels itself: never write "$$" in this file.
+services:
+  site:
+    image: 127.0.0.1:5005/scottadams/site:${IMAGE_TAG:?IMAGE_TAG is the commit sha}
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache:uid=1000,gid=1000
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 384m
+    cpus: 0.5
+    labels:
+      traefik.enable: "true"
+      traefik.http.services.sadams.loadbalancer.server.port: "3000"
+      traefik.http.middlewares.sadams-https.redirectscheme.scheme: https
+      traefik.http.middlewares.sadams-https.redirectscheme.permanent: "true"
+      traefik.http.middlewares.sadams-hsts.headers.stsSeconds: "63072000"
+      traefik.http.routers.sadams.rule: Host(`scottadams.ericgrill.com`)
+      traefik.http.routers.sadams.entrypoints: https
+      traefik.http.routers.sadams.tls.certresolver: letsencrypt
+      traefik.http.routers.sadams.middlewares: sadams-hsts
+      traefik.http.routers.sadams.service: sadams
+      traefik.http.routers.sadams-http.rule: Host(`scottadams.ericgrill.com`)
+      traefik.http.routers.sadams-http.entrypoints: http
+      traefik.http.routers.sadams-http.middlewares: sadams-https
+      traefik.http.routers.sadams-http.service: sadams

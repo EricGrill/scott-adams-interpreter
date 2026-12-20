@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Self-contained server for the Docker image (deploy/Dockerfile).
+  output: "standalone",
 };
 
 export default nextConfig;
