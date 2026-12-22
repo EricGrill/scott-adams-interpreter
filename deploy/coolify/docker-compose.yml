@@ -10,6 +10,12 @@
 services:
   site:
     image: 127.0.0.1:5005/scottadams/site:${IMAGE_TAG:?IMAGE_TAG is the commit sha}
+    # Server errors go to GlitchTip (homelab docs/runbooks/glitchtip.md). Do not remove the mount without the variables below.
+    environment:
+      NODE_OPTIONS: "--require=/opt/glitchtip-reporter/error-reporter.cjs"
+      GLITCHTIP_DSN: "https://7288d026c3cd4e50bddcce9471e31a1c@errors.chainbytes.com/11"
+    volumes:
+      - /opt/glitchtip-reporter:/opt/glitchtip-reporter:ro
     restart: unless-stopped
     read_only: true
     tmpfs:
