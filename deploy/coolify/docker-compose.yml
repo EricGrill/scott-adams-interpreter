@@ -21,6 +21,13 @@ services:
       - no-new-privileges:true
     mem_limit: 384m
     cpus: 0.5
+    # Overrides the image's check, which starts a whole Node process every 30 s.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "4", "-O", "/dev/null", "http://127.0.0.1:3000/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     labels:
       traefik.enable: "true"
       traefik.http.services.sadams.loadbalancer.server.port: "3000"
